@@ -7,6 +7,7 @@ from app.schemas.request import QueryRequest
 from app.schemas.response import ReportResponse, ErrorResponse
 from app.agents.graph import run_agent
 from app.utils.logger import logger
+import asyncio
 
 router = APIRouter(prefix="/research", tags=["Research"])
 
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/research", tags=["Research"])
 async def generate_report(request: QueryRequest):
     logger.info("POST /research/generate | query=%s", request.query)
     try:
-        result = run_agent(request.query)
+        result = await asyncio.to_thread(run_agent, request.query)
         return ReportResponse(
             report=result["final_report"],
             summary=result["summary"],
