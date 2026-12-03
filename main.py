@@ -11,6 +11,9 @@ from fastapi.responses import JSONResponse
 from app.core.config import settings
 from app.utils.logger import logger
 from app.api.v1 import api_router
+from app.agents.a2a_server import register_a2a_agents
+
+import hmac
 
 
 @asynccontextmanager
@@ -32,6 +35,31 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+@app.middleware("http")
+async def protect_a2a_endpoints(request, call_next):
+    protected_paths = {
+        "/api/v1/internal/agents/researcher",
+        "/api/v1/internal/agents/synthesizer",
+        "/api/v1/internal/agents/report-builder",
+    }
+
+    if request.method == "POST" and request.url.path in protected_paths:
+        expected = settings.ai_gateway_api_key
+        authorization = request.headers.get("authorization", "")
+        scheme, _, token = authorization.partition(" ")
+
+        if (
+            not expected
+            or scheme.lower() != "bearer"
+            or not hmac.compare_digest(token.strip(), expected)
+        ):
+            return JSONResponse(
+                status_code=401,
+                content={"detail": "Unauthorized"},
+            )
+
+    return await call_next(request)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"] if not settings.is_production else [],
@@ -48,7 +76,7 @@ async def global_handler(request, exc):
 
 
 app.include_router(api_router, prefix=settings.api_prefix)
-
+register_a2a_agents(app)
 
 @app.get("/", tags=["Root"])
 def root():
