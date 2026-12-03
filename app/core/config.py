@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     openai_api_key: str  = ""
     groq_model: str      = "llama-3.3-70b-versatile"
     openai_model: str    = "gpt-4o-mini"
+    ai_gateway_base_url: str = ""
+    ai_gateway_api_key: str = ""
+    ai_gateway_model: str = "gemini/gemini-2.5-flash"
 
     # ── Search ───────────────────────────────────────────────────────
     tavily_api_key: str  = ""
